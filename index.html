@@ -135,6 +135,16 @@ nav.tabs button.on{color:var(--acc)}
   padding:12px 18px;border-radius:14px;font-weight:700;font-size:16px;max-width:92vw;text-align:center;transition:transform .25s ease;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #toast.show{transform:translate(-50%,0)}
 .hide{display:none!important}
+.wk.live{border-color:#2f4a3a;background:linear-gradient(180deg,#132019,#151a21)}
+.wk .lab{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.wk-time{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.wk-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.wk-row:first-of-type{border-top:0}
+.btn.sent{color:var(--acc);border-color:#2f4a3a}
+details.howto summary{font-weight:700;padding:10px 0;cursor:pointer;color:var(--blue)}
+details.howto ol{padding-left:22px;margin:4px 0 8px}
+details.howto li{margin-bottom:8px;font-size:15px}
+details.howto code{background:var(--card2);padding:1px 6px;border-radius:6px;font-size:14px}
 </style>
 </head>
 <body>
@@ -157,6 +167,8 @@ nav.tabs button.on{color:var(--acc)}
     <span id="editBannerTxt">Editing session</span>
     <button class="btn sm" id="cancelEdit">Cancel</button>
   </div>
+
+  <div class="card wk" id="wkCard"></div>
 
   <div class="card">
     <label class="lbl" for="ex">Exercise</label>
@@ -211,6 +223,7 @@ nav.tabs button.on{color:var(--acc)}
 
 <!-- ================= HISTORY ================= -->
 <section id="tab-history" hidden>
+  <div class="card" id="wkHist"></div>
   <div class="card">
     <label class="lbl" for="hEx">Movement</label>
     <select id="hEx"></select>
@@ -246,6 +259,7 @@ nav.tabs button.on{color:var(--acc)}
       <button class="btn blue" id="expJson">⬇ Export JSON</button>
       <button class="btn blue" id="expCsv">⬇ Export CSV</button>
     </div>
+    <button class="btn wide mt" id="expWk">⬇ Export workouts CSV (duration &amp; calories)</button>
     <button class="btn wide mt" id="shareBtn">⤴ Share / Save to Files</button>
     <button class="btn primary big mt" id="impBtn">⬆ Import JSON or CSV</button>
     <input type="file" id="impFile" accept=".json,.csv,application/json,text/csv,text/plain" class="hide">
@@ -261,6 +275,43 @@ nav.tabs button.on{color:var(--acc)}
     </select>
     <label class="toggle"><span>Auto-start rest timer after each set</span><input type="checkbox" id="autoRest"></label>
     <label class="toggle"><span>Count RIR in est. 1RM<br><span class="muted small">Epley on (reps + RIR). Off = reps only.</span></span><input type="checkbox" id="rirE1rm"></label>
+  </div>
+
+  <div class="card">
+    <h2>Workout timer &amp; calories</h2>
+    <div class="grid2">
+      <div><label class="lbl" for="bodyLb">Body weight (lb)</label>
+        <input id="bodyLb" class="num" type="text" inputmode="decimal" placeholder="e.g. 175" autocomplete="off"></div>
+      <div><label class="lbl" for="met">Intensity</label>
+        <select id="met">
+          <option value="3.5">Standard (3.5 MET)</option>
+          <option value="5">Hard, short rests (5.0)</option>
+          <option value="5.8">Circuit / supersets (5.8)</option>
+        </select></div>
+    </div>
+    <p class="muted small">Active calories = (MET − 1) × body weight (kg) × hours. MET values come from the 2024 Adult Compendium of Physical Activities. Treat the result as a rough estimate; a heart-rate watch is far more accurate.</p>
+    <label class="toggle"><span>Start the workout timer automatically with your first set</span><input type="checkbox" id="autoWk"></label>
+  </div>
+
+  <div class="card">
+    <h2>Apple Health</h2>
+    <label class="toggle"><span>Show “Send to Apple Health” when finishing</span><input type="checkbox" id="healthOn"></label>
+    <label class="lbl mt" for="scName">Shortcut name (must match exactly)</label>
+    <input id="scName" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="btn wide mt" id="scTest">Send a 1-minute test workout</button>
+    <details class="howto mt">
+      <summary>How to set up the shortcut (one time, ~3 min)</summary>
+      <ol>
+        <li>Open the <b>Shortcuts</b> app → <b>+</b>. Name it exactly <code id="scNameShow">Lift Log to Health</code>.</li>
+        <li>Add the action <b>Get Dictionary from Input</b> and set its input to <b>Shortcut Input</b>. (The tracker passes the workout in as text.)</li>
+        <li>Add <b>Get Dictionary Value</b> → Get <b>Value</b> for key <code>start</code>. Then add <b>Get Dates from Input</b> using that value.</li>
+        <li>Add two more <b>Get Dictionary Value</b> actions (on the Dictionary) for keys <code>minutes</code> and <code>kcal</code>.</li>
+        <li>Add <b>Log Workout</b>. Set Type: <b>Traditional Strength Training</b>. Date: the <b>Dates</b> variable. Duration: the <code>minutes</code> value, unit <b>min</b>. Calories: the <code>kcal</code> value, unit <b>kcal</b>.</li>
+        <li>Optional last action: <b>Open URLs</b> with this tracker's web address to jump back here.</li>
+        <li>Tap <b>Send a 1-minute test workout</b> above. Allow Health access when asked, then check Health → Browse → Activity → Workouts.</li>
+      </ol>
+      <p class="muted small">If the duration shows 0 or the workout doesn't appear: in Health → Sharing → Apps → Shortcuts, allow writing Workouts and Active Energy. If you record lifting on an Apple Watch, don't also send it from here, or Health will count it twice.</p>
+    </details>
   </div>
 
   <div class="card">
@@ -310,7 +361,9 @@ const store = {
 let db = store.get(K.db, null);
 if (!db || !Array.isArray(db.sessions)) db = { v:1, custom:[], sessions:[] };
 db.custom = Array.isArray(db.custom) ? db.custom : [];
-let meta = Object.assign({ rest:90, autoRest:true, rirE1rm:true, lastBackup:null, restEnd:null, restTotal:90 }, store.get(K.meta, {}));
+db.workouts = Array.isArray(db.workouts) ? db.workouts : [];
+let meta = Object.assign({ rest:90, autoRest:true, rirE1rm:true, lastBackup:null, restEnd:null, restTotal:90,
+  bodyLb:null, met:3.5, autoWorkout:true, health:true, shortcutName:'Lift Log to Health', workout:null }, store.get(K.meta, {}));
 let draft = Object.assign({ date:today(), ex:'', sets:[], note:'', editingId:null }, store.get(K.draft, {}));
 if (!draft.sets.length && !draft.editingId) draft.date = today();
 const saveDb = () => { const ok = store.set(K.db, db); askPersist(); return ok; };
@@ -441,7 +494,7 @@ function renderBanners(){
   if (draft.editingId) $('#editBannerTxt').textContent = `Editing ${draft.ex} · ${fmtD(draft.date, { month:'short', day:'numeric' })}`;
 }
 function renderLog(){
-  renderHeader(); renderBanners(); renderExSelect();
+  renderHeader(); renderBanners(); renderWorkout(); renderExSelect();
   $('#date').value = draft.date; $('#note').value = draft.note || '';
   renderPrev(); renderSets(); prefill(false);
 }
@@ -488,7 +541,7 @@ function addSet(){
   if (!(w >= 0)) { toast('Enter a weight (0 for bodyweight)'); return; }
   if (!(r >= 1)) { toast('Enter reps (1 or more)'); return; }
   if (rir != null && !(rir >= 0 && rir <= 10)) { toast('RIR should be 0–10'); return; }
-  draft.sets.push({ w, r: Math.round(r), rir }); saveDraft();
+  draft.sets.push({ w, r: Math.round(r), rir }); saveDraft(); noteSet(1);
   renderSets(); prefill(false);
   const nextTarget = lastSession(draft.ex)?.sets[draft.sets.length];
   if (nextTarget) { $('#w').value = fmt(nextTarget.w); $('#r').value = nextTarget.r; $('#rir').value = hasRir(nextTarget) ? fmt(nextTarget.rir) : ''; }
@@ -499,7 +552,7 @@ $('#addSet').addEventListener('click', addSet);
 $('#setList').addEventListener('click', e => {
   const b = e.target.closest('[data-del]'); if (!b) return;
   const i = +b.dataset.del; const s = draft.sets[i];
-  draft.sets.splice(i, 1); saveDraft(); renderSets(); prefill(false);
+  draft.sets.splice(i, 1); saveDraft(); noteSet(-1); renderSets(); prefill(false);
   toast('Deleted set ' + (i + 1) + ' (' + setTxt(s) + ')');
 });
 $('#note').addEventListener('input', e => { draft.note = e.target.value; saveDraft(); });
@@ -580,6 +633,113 @@ $('#restStop').onclick = stopRest;
 $('#restPlus').onclick = () => { if (!meta.restEnd) return; meta.restEnd = Math.max(Date.now(), meta.restEnd) + 15000; meta.restTotal += 15; $('#rest').dataset.fired = ''; saveMeta(); runRest(); };
 $('#restMinus').onclick = () => { if (!meta.restEnd) return; meta.restEnd -= 15000; saveMeta(); runRest(); };
 
+/* ================= WORKOUT TIMER / CALORIES / HEALTH ================= */
+let finishing = null;
+const hms = ms => { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s2 = t % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s2).padStart(2, '0'); };
+function kcalFor(min){ if (!(meta.bodyLb > 0) || !(min > 0)) return null; return Math.round((meta.met - 1) * meta.bodyLb * 0.45359237 * min / 60); }
+const tFmt = ts => new Date(ts).toLocaleTimeString(undefined, { hour:'numeric', minute:'2-digit' });
+function dayStr(ts){ const d = new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function startWorkout(){ meta.workout = { start: Date.now(), last: Date.now(), sets: 0, ex: [] }; saveMeta(); renderWorkout(); }
+function noteSet(delta){
+  if (!meta.workout && meta.autoWorkout && delta > 0) { startWorkout(); toast('Workout timer started'); }
+  if (!meta.workout) return;
+  const w = meta.workout; w.sets = Math.max(0, (w.sets || 0) + delta);
+  if (delta > 0) { w.last = Date.now(); if (draft.ex && !w.ex.includes(draft.ex)) w.ex.push(draft.ex); }
+  saveMeta();
+}
+function renderWorkout(){
+  const c = $('#wkCard'), w = meta.workout;
+  if (finishing && w) {
+    c.className = 'card wk live';
+    c.innerHTML = `<h2>Finish workout</h2>
+      <div class="muted small">Started ${tFmt(w.start)} · ${w.sets || 0} set${w.sets === 1 ? '' : 's'}${w.ex.length ? ' · ' + esc(w.ex.join(', ')) : ''}</div>
+      <div class="grid2 mt">
+        <div><label class="lbl" for="fMin">Duration (min)</label><input id="fMin" class="num" type="text" inputmode="decimal" value="${finishing.min}"></div>
+        <div><label class="lbl" for="fKcal">Active kcal</label><input id="fKcal" class="num" type="text" inputmode="decimal" placeholder="—" value="${finishing.kcal ?? ''}"></div>
+      </div>
+      <div class="hint">${meta.bodyLb > 0 ? 'Estimate from your body weight and intensity. Edit if you have a better number.' : 'Add your body weight in <b>Data → Settings</b> for a calorie estimate, or type one in.'}</div>
+      ${meta.health ? '<button class="btn primary big mt" data-act="save-send">♥ Save &amp; send to Apple Health</button><button class="btn wide mt" data-act="save">Save without sending</button>'
+                    : '<button class="btn primary big mt" data-act="save">Save workout</button>'}
+      <div class="grid2 mt"><button class="btn" data-act="back">Keep going</button><button class="btn danger" data-act="discard">Discard</button></div>`;
+    $('#fMin').addEventListener('input', e => { if (!finishing.kcalEdited) { finishing.kcal = kcalFor(num(e.target.value)); $('#fKcal').value = finishing.kcal ?? ''; } });
+    $('#fKcal').addEventListener('input', () => { finishing.kcalEdited = true; });
+    return;
+  }
+  finishing = null;
+  if (!w) {
+    c.className = 'card wk';
+    c.innerHTML = `<div class="row"><div><b>Workout timer</b><div class="muted small">${meta.autoWorkout ? 'Starts with your first set, or tap Start' : 'Tracks duration &amp; calories'}</div></div>
+      <button class="btn" data-act="start" style="flex:none">▶ Start</button></div>`;
+    return;
+  }
+  c.className = 'card wk live';
+  c.innerHTML = `<div class="row"><div><div class="lab">Workout · since ${tFmt(w.start)}</div><div class="wk-time" id="wkTime"></div><div class="muted small" id="wkKcal"></div></div>
+    <button class="btn primary" data-act="finish" style="flex:none;min-height:60px;padding:0 22px">Finish</button></div>`;
+  tickWorkout();
+}
+function tickWorkout(){
+  const w = meta.workout, t = $('#wkTime'); if (!w || !t) return;
+  const ms = Date.now() - w.start; t.textContent = hms(ms);
+  const k = kcalFor(ms / 60000);
+  $('#wkKcal').textContent = (k != null ? '≈ ' + k + ' active kcal · ' : '') + (w.sets || 0) + ' set' + (w.sets === 1 ? '' : 's');
+}
+setInterval(tickWorkout, 1000);
+$('#wkCard').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, w = meta.workout;
+  if (a === 'start') { startWorkout(); return; }
+  if (a === 'finish') {
+    let min = Math.max(1, Math.round((Date.now() - w.start) / 60000));
+    if (min > 240 && w.last > w.start) { min = Math.max(1, Math.round((w.last - w.start) / 60000) + 5); toast('Timer ran a long time, so duration is set to your last set + 5 min', 4000); }
+    finishing = { min, kcal: kcalFor(min), kcalEdited: false }; renderWorkout(); return;
+  }
+  if (a === 'back') { finishing = null; renderWorkout(); return; }
+  if (a === 'discard') { if (!confirm('Discard this workout timer? Your logged sets are kept.')) return; meta.workout = null; finishing = null; saveMeta(); renderWorkout(); return; }
+  if (a === 'save' || a === 'save-send') {
+    const min = num($('#fMin').value), kv = $('#fKcal').value.trim(), kcal = kv === '' ? null : Math.round(num(kv));
+    if (!(min > 0)) { toast('Enter the duration in minutes'); return; }
+    if (kcal != null && !(kcal >= 0)) { toast('Calories must be a number'); return; }
+    if (draft.sets.length && confirm(`Save your ${draft.sets.length} unsaved ${draft.ex} set(s) first?`)) saveSession();
+    const rec = { id: uid(), date: dayStr(w.start), start: w.start, min: Math.round(min * 10) / 10, kcal, sets: w.sets || 0, exercises: [...w.ex], sent: false };
+    db.workouts.push(rec); meta.workout = null; finishing = null; saveDb(); saveMeta(); renderWorkout();
+    if (a === 'save-send') sendHealth(rec); else toast(`Workout saved · ${rec.min} min${kcal != null ? ' · ' + kcal + ' kcal' : ''}`);
+  }
+});
+function healthPayload(w){
+  const d = new Date(w.start), p = n => String(n).padStart(2, '0');
+  return { start: `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`,
+           minutes: w.min, kcal: w.kcal ?? 0, sets: w.sets, exercises: (w.exercises || []).join(', ') };
+}
+function sendHealth(w, test){
+  if (!test && w.kcal == null && !confirm('No calorie number for this workout. Send duration only (0 kcal)?')) return;
+  const url = 'shortcuts://run-shortcut?name=' + encodeURIComponent(meta.shortcutName || 'Lift Log to Health') +
+              '&input=text&text=' + encodeURIComponent(JSON.stringify(healthPayload(w)));
+  if (!test) { w.sent = true; saveDb(); if (curTab === 'history') renderWorkoutsCard(); }
+  toast('Opening Shortcuts…');
+  setTimeout(() => { location.href = url; }, 200);
+}
+function renderWorkoutsCard(){
+  const c = $('#wkHist'), list = [...db.workouts].sort((a, b) => b.start - a.start);
+  if (!list.length) { c.innerHTML = '<h2>Workouts</h2><div class="muted small">Finish a workout on the Log tab to see duration and calories here.</div>'; return; }
+  const wk = list.filter(w => w.start >= Date.now() - 7 * 864e5);
+  const sum = (a, k) => a.reduce((t, w) => t + (w[k] || 0), 0);
+  c.innerHTML = `<h2>Workouts</h2>
+    <div class="stats"><div class="stat"><div class="k">Last 7 days</div><div class="v">${wk.length}</div><div class="small muted">${Math.round(sum(wk, 'min'))} min total</div></div>
+      <div class="stat"><div class="k">Active kcal, 7 days</div><div class="v">${Math.round(sum(wk, 'kcal'))}</div><div class="small muted">estimated</div></div></div>
+    <div class="mt">${list.slice(0, 12).map(w => `<div class="wk-row"><div><b>${esc(fmtD(w.date, { weekday:'short', month:'short', day:'numeric' }))}</b> <span class="muted small">${tFmt(w.start)}</span>
+      <div class="small muted">${w.min} min${w.kcal != null ? ' · ' + w.kcal + ' kcal' : ''} · ${w.sets} sets</div></div>
+      <div class="sess-a">${meta.health ? `<button class="btn sm ${w.sent ? 'sent' : ''}" data-send="${w.id}">${w.sent ? '✓ Sent' : '♥ Send'}</button>` : ''}<button class="btn sm danger" data-rmw="${w.id}" aria-label="Delete workout">🗑</button></div></div>`).join('')}</div>
+    ${list.length > 12 ? `<div class="muted small mt">${list.length - 12} older workouts are in the workouts CSV export.</div>` : ''}`;
+}
+$('#wkHist').addEventListener('click', e => {
+  const s = e.target.closest('[data-send]'), r = e.target.closest('[data-rmw]');
+  if (s) { const w = db.workouts.find(x => x.id === s.dataset.send); if (!w) return;
+    if (w.sent && !confirm('This workout was already sent. Send it again? Health may then show it twice.')) return; sendHealth(w); }
+  if (r) { const w = db.workouts.find(x => x.id === r.dataset.rmw); if (!w) return;
+    if (!confirm('Delete this workout record? (It is not removed from Apple Health.)')) return;
+    db.workouts = db.workouts.filter(x => x.id !== w.id); saveDb(); renderWorkoutsCard(); }
+});
+
 /* ================= HISTORY ================= */
 const H = { ex: '', range: 0, sel: -1, pts: [], geo: null };
 function seriesFor(ex){
@@ -591,6 +751,7 @@ function seriesFor(ex){
   return [...byDate.values()].map(d => { const top = topSet(d.sets); return { ...d, w: top.w, top, e: maxOf(d.sets.map(e1rm)) }; });
 }
 function renderHistory(){
+  renderWorkoutsCard();
   const exs = exByRecency(), sel = $('#hEx');
   if (!exs.length) {
     sel.innerHTML = '<option>No data yet</option>'; sel.disabled = true;
@@ -711,6 +872,9 @@ let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTime
 /* ================= DATA ================= */
 function renderData(){
   const n = db.sessions.length, sets = db.sessions.reduce((a, s) => a + s.sets.length, 0);
+  $('#bodyLb').value = meta.bodyLb > 0 ? fmt(meta.bodyLb) : ''; $('#met').value = String(meta.met);
+  $('#autoWk').checked = !!meta.autoWorkout; $('#healthOn').checked = !!meta.health;
+  $('#scName').value = meta.shortcutName; $('#scNameShow').textContent = meta.shortcutName;
   $('#backupInfo').textContent = meta.lastBackup
     ? `Last backup: ${new Date(meta.lastBackup).toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}. Back up weekly — browsers can clear site data.`
     : 'Never backed up. Your log only lives in this browser on this device — export regularly.';
@@ -725,6 +889,13 @@ function renderData(){
     $('#storageInfo').textContent += p ? ' Storage is marked persistent.' : ' Storage is not guaranteed persistent — keep exporting.';
   }).catch(() => {});
 }
+$('#bodyLb').addEventListener('change', e => { const v = num(e.target.value); meta.bodyLb = v > 0 ? v : null; saveMeta(); toast(meta.bodyLb ? 'Body weight saved' : 'Body weight cleared'); });
+$('#met').onchange = e => { meta.met = +e.target.value; saveMeta(); };
+$('#autoWk').onchange = e => { meta.autoWorkout = e.target.checked; saveMeta(); };
+$('#healthOn').onchange = e => { meta.health = e.target.checked; saveMeta(); };
+$('#scName').addEventListener('change', e => { meta.shortcutName = e.target.value.trim() || 'Lift Log to Health'; e.target.value = meta.shortcutName; $('#scNameShow').textContent = meta.shortcutName; saveMeta(); });
+$('#scTest').onclick = () => { if (!confirm('This logs a real 1-minute, 1 kcal strength workout in Apple Health (you can delete it there). Continue?')) return;
+  sendHealth({ start: Date.now() - 60000, min: 1, kcal: 1, sets: 0, exercises: ['Test'] }, true); };
 $('#restDur').onchange = e => { meta.rest = +e.target.value; saveMeta(); };
 $('#autoRest').onchange = e => { meta.autoRest = e.target.checked; saveMeta(); };
 $('#rirE1rm').onchange = e => { meta.rirE1rm = e.target.checked; saveMeta(); toast('Est. 1RM ' + (meta.rirE1rm ? 'now counts RIR' : 'uses reps only')); };
@@ -736,7 +907,8 @@ $('#customList').addEventListener('click', e => {
   db.custom.splice(+b.dataset.rmex, 1); saveDb(); renderData();
 });
 
-function backupObj(){ return { app: 'LiftLog', version: 1, exported: new Date().toISOString(), custom: db.custom, sessions: sortS([...db.sessions]) }; }
+function backupObj(){ return { app: 'LiftLog', version: 2, exported: new Date().toISOString(), custom: db.custom, sessions: sortS([...db.sessions]),
+  workouts: [...db.workouts].sort((a, b) => a.start - b.start), settings: { bodyLb: meta.bodyLb, met: meta.met, shortcutName: meta.shortcutName } }; }
 const csvCell = v => { v = v == null ? '' : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 function toCSV(){
   const rows = [['date','exercise','set','weight_lbs','reps','rir','note']];
@@ -753,6 +925,14 @@ function download(name, text, type){
 }
 $('#expJson').onclick = () => download(`liftlog-backup-${today()}.json`, JSON.stringify(backupObj(), null, 2), 'application/json');
 $('#expCsv').onclick = () => download(`liftlog-${today()}.csv`, toCSV(), 'text/csv');
+$('#expWk').onclick = () => {
+  if (!db.workouts.length) { toast('No finished workouts yet'); return; }
+  const rows = [['date','start_time','duration_min','active_kcal','sets','exercises','sent_to_health']];
+  [...db.workouts].sort((a, b) => a.start - b.start).forEach(w => rows.push([w.date, tFmt(w.start), w.min, w.kcal ?? '', w.sets, (w.exercises || []).join('; '), w.sent ? 'yes' : 'no']));
+  const blob = new Blob(['\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = `liftlog-workouts-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast('Exported workouts CSV');
+};
 $('#shareBtn').onclick = async () => {
   if (!db.sessions.length) { toast('Nothing to back up yet'); return; }
   const file = new File([JSON.stringify(backupObj(), null, 2)], `liftlog-backup-${today()}.json`, { type: 'application/json' });
@@ -815,25 +995,31 @@ $('#impFile').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
     const text = (await file.text()).replace(/^﻿/, '').trim();
-    let incoming = [], custom = [];
+    let incoming = [], custom = [], wks = [];
     if (text[0] === '{' || text[0] === '[') {
       const d = JSON.parse(text); const arr = Array.isArray(d) ? d : (d.sessions || []);
       incoming = arr.map(normSession).filter(Boolean); custom = Array.isArray(d.custom) ? d.custom.filter(x => typeof x === 'string') : [];
+      wks = Array.isArray(d.workouts) ? d.workouts.filter(w => w && w.start > 0 && w.min > 0) : [];
+      if (d.settings && !(meta.bodyLb > 0) && d.settings.bodyLb > 0) { meta.bodyLb = d.settings.bodyLb; saveMeta(); }
     } else incoming = fromCSV(text);
-    if (!incoming.length) { toast('No valid sessions found in that file', 3500); return; }
-    if (!confirm(`Found ${incoming.length} session(s) in “${file.name}”.\n\nMerge them into your log? Exact duplicates are skipped.`)) return;
+    if (!incoming.length && !wks.length) { toast('No valid sessions found in that file', 3500); return; }
+    if (!confirm(`Found ${incoming.length} session(s)${wks.length ? ' and ' + wks.length + ' workout(s)' : ''} in “${file.name}”.\n\nMerge them into your log? Exact duplicates are skipped.`)) return;
     const have = new Set(db.sessions.map(sig)), ids = new Set(db.sessions.map(s => s.id)); let added = 0, dup = 0;
     incoming.forEach(s => { const k = sig(s); if (have.has(k)) { dup++; return; } if (ids.has(s.id)) s.id = uid(); ids.add(s.id); have.add(k); db.sessions.push(s); added++; });
     const lower = new Set(allEx().map(x => x.toLowerCase()));
     custom.forEach(c => { if (!lower.has(c.toLowerCase())) { db.custom.push(c); lower.add(c.toLowerCase()); } });
+    const wStarts = new Set(db.workouts.map(w => w.start)); let wAdded = 0;
+    wks.forEach(w => { if (wStarts.has(w.start)) return; wStarts.add(w.start);
+      db.workouts.push({ id: typeof w.id === 'string' ? w.id : uid(), date: w.date || dayStr(w.start), start: +w.start, min: +w.min,
+        kcal: w.kcal == null ? null : +w.kcal, sets: +w.sets || 0, exercises: Array.isArray(w.exercises) ? w.exercises : [], sent: !!w.sent }); wAdded++; });
     saveDb(); renderData(); renderBanners();
-    toast(`Imported ${added} session(s)` + (dup ? ` · ${dup} duplicate(s) skipped` : ''), 3500);
+    toast(`Imported ${added} session(s)` + (wAdded ? ` · ${wAdded} workout(s)` : '') + (dup ? ` · ${dup} duplicate(s) skipped` : ''), 3500);
   } catch(err) { toast('Import failed: ' + (err.message || 'unreadable file'), 4500); }
 });
 $('#wipe').onclick = () => {
   if (!confirm('Delete ALL sessions, custom exercises and settings from this browser?\n\nExport a backup first if you might want it back.')) return;
   if (!confirm('Really delete everything? This cannot be undone.')) return;
-  db = { v: 1, custom: [], sessions: [] }; draft = { date: today(), ex: '', sets: [], note: '', editingId: null };
+  db = { v: 1, custom: [], sessions: [], workouts: [] }; meta.workout = null; draft = { date: today(), ex: '', sets: [], note: '', editingId: null };
   saveDb(); saveDraft(); meta.lastBackup = null; meta.restEnd = null; saveMeta(); runRest(); renderData(); toast('All data deleted');
 };
 
